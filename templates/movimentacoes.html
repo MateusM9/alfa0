@@ -1,0 +1,918 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Movimentações - Farmácia</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #f5f7fb 0%, #eef2f6 100%);
+        }
+
+        .dashboard {
+            display: flex;
+            min-height: 100vh;
+        }
+
+        /* Sidebar Modernizada */
+        .sidebar {
+            width: 280px;
+            background: linear-gradient(180deg, #1e293b 0%, #0f172a 100%);
+            color: white;
+            position: fixed;
+            height: 100vh;
+            overflow-y: auto;
+            transition: all 0.3s;
+            box-shadow: 2px 0 15px rgba(0,0,0,0.1);
+            z-index: 100;
+        }
+
+        .sidebar::-webkit-scrollbar {
+            width: 5px;
+        }
+
+        .sidebar::-webkit-scrollbar-track {
+            background: rgba(255,255,255,0.1);
+        }
+
+        .sidebar::-webkit-scrollbar-thumb {
+            background: rgba(255,255,255,0.3);
+            border-radius: 5px;
+        }
+
+        .sidebar-header {
+            padding: 30px 25px;
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+            text-align: center;
+            background: rgba(0,0,0,0.2);
+        }
+
+        .sidebar-header h2 {
+            color: white;
+            font-size: 26px;
+            margin-bottom: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+        }
+
+        .sidebar-header p {
+            color: rgba(255,255,255,0.7);
+            font-size: 13px;
+        }
+
+        .sidebar-menu {
+            padding: 20px 0;
+        }
+
+        .menu-item {
+            display: flex;
+            align-items: center;
+            padding: 12px 25px;
+            color: rgba(255,255,255,0.8);
+            text-decoration: none;
+            transition: all 0.3s;
+            position: relative;
+            margin: 5px 15px;
+            border-radius: 12px;
+        }
+
+        .menu-item i {
+            width: 24px;
+            margin-right: 12px;
+            font-size: 18px;
+        }
+
+        .menu-item:hover {
+            background: rgba(255,255,255,0.1);
+            color: white;
+            transform: translateX(5px);
+        }
+
+        .menu-item.active {
+            background: linear-gradient(135deg, #2c7da0, #1a5a7a);
+            color: white;
+            box-shadow: 0 4px 10px rgba(44, 125, 160, 0.3);
+        }
+
+        .menu-divider {
+            height: 1px;
+            background: rgba(255,255,255,0.1);
+            margin: 15px 20px;
+        }
+
+        .menu-subtitle {
+            padding: 10px 25px;
+            font-size: 11px;
+            text-transform: uppercase;
+            color: rgba(255,255,255,0.5);
+            letter-spacing: 1px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        /* Main Content */
+        .main-content {
+            flex: 1;
+            margin-left: 280px;
+            padding: 25px 30px;
+        }
+
+        /* Top Bar */
+        .top-bar {
+            background: white;
+            padding: 18px 25px;
+            border-radius: 20px;
+            margin-bottom: 30px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+            transition: all 0.3s;
+        }
+
+        .top-bar:hover {
+            box-shadow: 0 5px 20px rgba(0,0,0,0.1);
+        }
+
+        .page-title h1 {
+            color: #1e293b;
+            font-size: 28px;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .page-title h1 i {
+            color: #2c7da0;
+            font-size: 28px;
+        }
+
+        .user-info {
+            display: flex;
+            align-items: center;
+            gap: 20px;
+        }
+
+        .user-name {
+            font-weight: 600;
+            color: #1e293b;
+            background: #f8fafc;
+            padding: 8px 15px;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .btn-logout {
+            padding: 8px 20px;
+            background: linear-gradient(135deg, #e76f51, #c95a3e);
+            color: white;
+            text-decoration: none;
+            border-radius: 10px;
+            font-size: 14px;
+            transition: all 0.3s;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .btn-logout:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(231, 111, 81, 0.3);
+        }
+
+        /* Cards Grid */
+        .cards-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 25px;
+            margin-bottom: 30px;
+        }
+
+        .card {
+            background: white;
+            border-radius: 20px;
+            padding: 25px;
+            display: flex;
+            align-items: center;
+            gap: 20px;
+            box-shadow: 0 5px 20px rgba(0,0,0,0.05);
+            transition: all 0.3s;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 4px;
+            background: linear-gradient(90deg, var(--color), transparent);
+        }
+
+        .card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+        }
+
+        .card.primary { --color: #2c7da0; }
+        .card.success { --color: #2a9d8f; }
+        .card.warning { --color: #e9c46a; }
+        .card.info { --color: #667eea; }
+
+        .card-icon {
+            width: 60px;
+            height: 60px;
+            border-radius: 15px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 28px;
+        }
+
+        .card.primary .card-icon {
+            background: rgba(44, 125, 160, 0.1);
+            color: #2c7da0;
+        }
+
+        .card.success .card-icon {
+            background: rgba(42, 157, 143, 0.1);
+            color: #2a9d8f;
+        }
+
+        .card.warning .card-icon {
+            background: rgba(233, 196, 106, 0.1);
+            color: #e9c46a;
+        }
+
+        .card.info .card-icon {
+            background: rgba(102, 126, 234, 0.1);
+            color: #667eea;
+        }
+
+        .card-info h3 {
+            font-size: 32px;
+            font-weight: bold;
+            color: #1e293b;
+            margin-bottom: 5px;
+        }
+
+        .card-info p {
+            color: #6c757d;
+            font-size: 13px;
+            font-weight: 500;
+        }
+
+        /* Botão Nova Movimentação */
+        .btn-nova-mov {
+            background: linear-gradient(135deg, #2c7da0, #1a5a7a);
+            color: white;
+            border: none;
+            padding: 12px 25px;
+            border-radius: 12px;
+            cursor: pointer;
+            margin-bottom: 25px;
+            transition: all 0.3s;
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 14px;
+            font-weight: 600;
+        }
+
+        .btn-nova-mov:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(44, 125, 160, 0.3);
+        }
+
+        /* Table Container */
+        .table-container {
+            background: white;
+            border-radius: 20px;
+            padding: 25px;
+            box-shadow: 0 5px 20px rgba(0,0,0,0.05);
+            transition: all 0.3s;
+            overflow-x: auto;
+        }
+
+        .table-container:hover {
+            box-shadow: 0 8px 30px rgba(0,0,0,0.1);
+        }
+
+        .table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        .table thead {
+            background: linear-gradient(135deg, #1e293b, #0f172a);
+            border-radius: 12px;
+        }
+
+        .table th {
+            padding: 15px;
+            text-align: left;
+            color: white;
+            font-weight: 600;
+            font-size: 14px;
+        }
+
+        .table th i {
+            margin-right: 8px;
+        }
+
+        .table td {
+            padding: 15px;
+            border-bottom: 1px solid #e2e8f0;
+            color: #475569;
+            font-size: 14px;
+        }
+
+        .table tbody tr {
+            transition: all 0.3s;
+            animation: fadeIn 0.3s ease;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateX(-10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateX(0);
+            }
+        }
+
+        .table tbody tr:hover {
+            background: #f8fafc;
+            transform: scale(1.01);
+        }
+
+        /* Status Badges */
+        .status-badge {
+            padding: 6px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 600;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .status-badge.entrada {
+            background: linear-gradient(135deg, #d4edda, #c3e6cb);
+            color: #155724;
+        }
+
+        .status-badge.saida {
+            background: linear-gradient(135deg, #f8d7da, #f5c6cb);
+            color: #721c24;
+        }
+
+        /* Modal */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.6);
+            z-index: 1000;
+            justify-content: center;
+            align-items: center;
+            backdrop-filter: blur(5px);
+            animation: fadeInModal 0.3s ease;
+        }
+
+        @keyframes fadeInModal {
+            from {
+                opacity: 0;
+            }
+            to {
+                opacity: 1;
+            }
+        }
+
+        .modal-content {
+            background: white;
+            width: 90%;
+            max-width: 550px;
+            border-radius: 20px;
+            padding: 30px;
+            animation: slideUpModal 0.3s ease;
+            max-height: 90vh;
+            overflow-y: auto;
+        }
+
+        @keyframes slideUpModal {
+            from {
+                transform: translateY(50px);
+                opacity: 0;
+            }
+            to {
+                transform: translateY(0);
+                opacity: 1;
+            }
+        }
+
+        .modal-content h2 {
+            color: #1e293b;
+            margin-bottom: 25px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .modal-content h2 i {
+            color: #2c7da0;
+        }
+
+        /* Formulário */
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: #1e293b;
+            font-size: 14px;
+        }
+
+        .form-group label i {
+            margin-right: 5px;
+            color: #2c7da0;
+        }
+
+        .form-group input,
+        .form-group select {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #e2e8f0;
+            border-radius: 12px;
+            font-size: 14px;
+            transition: all 0.3s;
+        }
+
+        .form-group input:focus,
+        .form-group select:focus {
+            outline: none;
+            border-color: #2c7da0;
+            box-shadow: 0 0 0 3px rgba(44, 125, 160, 0.1);
+        }
+
+        .modal-buttons {
+            display: flex;
+            gap: 15px;
+            margin-top: 25px;
+            justify-content: flex-end;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #2c7da0, #1a5a7a);
+            color: white;
+            border: none;
+            padding: 12px 25px;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.3s;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            font-weight: 600;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(44, 125, 160, 0.3);
+        }
+
+        .btn-cancel {
+            background: #6c757d;
+        }
+
+        .btn-cancel:hover {
+            background: #5a6268;
+        }
+
+        /* Empty State */
+        .empty-state {
+            text-align: center;
+            padding: 60px 20px;
+            color: #94a3b8;
+        }
+
+        .empty-state i {
+            font-size: 64px;
+            margin-bottom: 20px;
+            opacity: 0.5;
+        }
+
+        /* Responsivo */
+        @media (max-width: 1024px) {
+            .cards-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+
+        @media (max-width: 768px) {
+            .sidebar {
+                width: 70px;
+            }
+            .sidebar-header h2, 
+            .sidebar-header p, 
+            .menu-item span,
+            .menu-subtitle span {
+                display: none;
+            }
+            .menu-item {
+                justify-content: center;
+                padding: 12px;
+                margin: 5px 10px;
+            }
+            .menu-item i {
+                margin-right: 0;
+            }
+            .main-content {
+                margin-left: 70px;
+                padding: 15px;
+            }
+            .top-bar {
+                flex-direction: column;
+                gap: 15px;
+            }
+            .cards-grid {
+                grid-template-columns: 1fr;
+            }
+            .table th, .table td {
+                padding: 10px;
+                font-size: 12px;
+            }
+        }
+
+        /* Scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: #f1f1f1;
+            border-radius: 4px;
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: #c1c1c1;
+            border-radius: 4px;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: #a8a8a8;
+        }
+    </style>
+</head>
+<body>
+    <div class="dashboard">
+        <!-- Sidebar -->
+        <div class="sidebar">
+            <div class="sidebar-header">
+                <h2><i class="fas fa-prescription-bottle"></i> Farmácia</h2>
+                <p>Bem-vindo, {{ nome }}</p>
+            </div>
+            <div class="sidebar-menu">
+                <a href="{{ url_for('dashboard') }}" class="menu-item">
+                    <i class="fas fa-home"></i> <span>Dashboard</span>
+                </a>
+                <a href="{{ url_for('medicamentos') }}" class="menu-item">
+                    <i class="fas fa-pills"></i> <span>Medicamentos</span>
+                </a>
+                <a href="{{ url_for('cadastrar') }}" class="menu-item">
+                    <i class="fas fa-plus-circle"></i> <span>Cadastrar</span>
+                </a>
+                <a href="{{ url_for('movimentacoes') }}" class="menu-item active">
+                    <i class="fas fa-exchange-alt"></i> <span>Movimentações</span>
+                </a>
+                <a href="{{ url_for('relatorios_ia') }}" class="menu-item">
+                    <i class="fas fa-chart-bar"></i> <span>Relatórios IA</span>
+                </a>
+                <div class="menu-divider"></div>
+                <div class="menu-subtitle">
+                    <i class="fas fa-history"></i> <span>HISTÓRICO</span>
+                </div>
+                <a href="{{ url_for('medicamentos_historico') }}" class="menu-item">
+                    <i class="fas fa-history"></i> <span>Histórico de Medicamentos</span>
+                </a>
+                <a href="{{ url_for('tabela_historico') }}" class="menu-item">
+                    <i class="fas fa-table"></i> <span>Tabela de Histórico</span>
+                </a>
+            </div>
+        </div>
+        
+        <div class="main-content">
+            <div class="top-bar">
+                <div class="page-title">
+                    <h1><i class="fas fa-exchange-alt"></i> Movimentações</h1>
+                </div>
+                <div class="user-info">
+                    <span class="user-name">
+                        <i class="fas fa-user-circle"></i> {{ nome }}
+                    </span>
+                    <a href="{{ url_for('logout') }}" class="btn-logout">
+                        <i class="fas fa-sign-out-alt"></i> Sair
+                    </a>
+                </div>
+            </div>
+            
+            <!-- Cards de Estatísticas -->
+            <div class="cards-grid">
+                <div class="card primary">
+                    <div class="card-icon"><i class="fas fa-exchange-alt"></i></div>
+                    <div class="card-info">
+                        <h3 id="total-movimentacoes">0</h3>
+                        <p>Total de Movimentações</p>
+                    </div>
+                </div>
+                <div class="card success">
+                    <div class="card-icon"><i class="fas fa-arrow-down"></i></div>
+                    <div class="card-info">
+                        <h3 id="total-entradas">0</h3>
+                        <p>Entradas no Estoque</p>
+                    </div>
+                </div>
+                <div class="card warning">
+                    <div class="card-icon"><i class="fas fa-arrow-up"></i></div>
+                    <div class="card-info">
+                        <h3 id="total-saidas">0</h3>
+                        <p>Saídas do Estoque</p>
+                    </div>
+                </div>
+                <div class="card info">
+                    <div class="card-icon"><i class="fas fa-boxes"></i></div>
+                    <div class="card-info">
+                        <h3 id="total-itens">0</h3>
+                        <p>Itens Movimentados</p>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Botão Nova Movimentação -->
+            <button class="btn-nova-mov" onclick="abrirModalMovimentacao()">
+                <i class="fas fa-plus-circle"></i> Nova Movimentação
+            </button>
+            
+            <!-- Tabela de Movimentações -->
+            <div class="table-container">
+                <table class="table">
+                    <thead>
+                        <tr>
+                            <th><i class="fas fa-pills"></i> Medicamento</th>
+                            <th><i class="fas fa-cubes"></i> Lote</th>
+                            <th><i class="fas fa-tag"></i> Tipo</th>
+                            <th><i class="fas fa-box"></i> Quantidade</th>
+                            <th><i class="fas fa-calendar"></i> Data</th>
+                            <th><i class="fas fa-user"></i> Usuário</th>
+                        </thead>
+                    <tbody id="tabela-movimentacoes">
+                        {% if movimentacoes %}
+                            {% for mov in movimentacoes %}
+                            <tr>
+                                <td><strong>{{ mov[0] }}</strong></td>
+                                <td>{{ mov[1] }}</td>
+                                <td>
+                                    {% if mov[2] == 'entrada' %}
+                                    <span class="status-badge entrada"><i class="fas fa-arrow-down"></i> Entrada</span>
+                                    {% else %}
+                                    <span class="status-badge saida"><i class="fas fa-arrow-up"></i> Saída</span>
+                                    {% endif %}
+                                </td>
+                                <td>{{ mov[3] }} unidade(s)</td>
+                                <td><i class="far fa-clock"></i> {{ mov[4] }}</td>
+                                <td><i class="fas fa-user-circle"></i> {{ mov[5] }}</td>
+                            </tr>
+                            {% endfor %}
+                        {% else %}
+                            <tr>
+                                <td colspan="6">
+                                    <div class="empty-state">
+                                        <i class="fas fa-exchange-alt"></i>
+                                        <h3>Nenhuma movimentação registrada</h3>
+                                        <p>Clique em "Nova Movimentação" para começar</p>
+                                    </div>
+                                </td>
+                            </tr>
+                        {% endif %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Modal Nova Movimentação -->
+    <div id="modal-movimentacao" class="modal">
+        <div class="modal-content">
+            <h2><i class="fas fa-plus-circle"></i> Registrar Movimentação</h2>
+            <form id="form-movimentacao" onsubmit="event.preventDefault(); registrarMovimentacao();">
+                <div class="form-group">
+                    <label><i class="fas fa-pills"></i> Medicamento</label>
+                    <select name="medicamento_id" id="med-select" required>
+                        <option value="">Selecione um medicamento...</option>
+                        {% for med in medicamentos %}
+                        <option value="{{ med[0] }}">{{ med[1] }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label><i class="fas fa-cubes"></i> Lote</label>
+                    <select name="lote_id" id="lote-select" required>
+                        <option value="">Selecione um medicamento primeiro</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label><i class="fas fa-tag"></i> Tipo de Movimentação</label>
+                    <select name="tipo" id="tipo-select" required>
+                        <option value="entrada">📥 Entrada (Chegada de novos produtos)</option>
+                        <option value="saida">📤 Saída (Venda ou retirada)</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label><i class="fas fa-box"></i> Quantidade</label>
+                    <input type="number" name="quantidade" id="quantidade" required min="1" placeholder="Digite a quantidade">
+                </div>
+                <div class="form-group">
+                    <label><i class="fas fa-comment"></i> Observação</label>
+                    <input type="text" name="observacao" placeholder="Observação (opcional)">
+                </div>
+                <div class="modal-buttons">
+                    <button type="button" class="btn-primary btn-cancel" onclick="fecharModalMovimentacao()">
+                        <i class="fas fa-times"></i> Cancelar
+                    </button>
+                    <button type="submit" class="btn-primary">
+                        <i class="fas fa-save"></i> Registrar Movimentação
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+    
+    <script>
+        // Dados das movimentações passados do Python para JavaScript
+        const movimentacoesData = [
+            {% for mov in movimentacoes %}
+            {
+                tipo: "{{ mov[2] }}",
+                quantidade: {{ mov[3] }}
+            }{% if not loop.last %},{% endif %}
+            {% endfor %}
+        ];
+        
+        // Calcular totais
+        let totalMovimentacoes = movimentacoesData.length;
+        let totalEntradas = 0;
+        let totalSaidas = 0;
+        let totalItensMov = 0;
+        
+        for (let i = 0; i < movimentacoesData.length; i++) {
+            if (movimentacoesData[i].tipo === 'entrada') {
+                totalEntradas++;
+            } else {
+                totalSaidas++;
+            }
+            totalItensMov += movimentacoesData[i].quantidade;
+        }
+        
+        document.getElementById('total-movimentacoes').innerText = totalMovimentacoes;
+        document.getElementById('total-entradas').innerText = totalEntradas;
+        document.getElementById('total-saidas').innerText = totalSaidas;
+        document.getElementById('total-itens').innerText = totalItensMov;
+        
+        function abrirModalMovimentacao() {
+            document.getElementById('modal-movimentacao').style.display = 'flex';
+            document.getElementById('med-select').value = '';
+            document.getElementById('lote-select').innerHTML = '<option value="">Selecione um medicamento primeiro</option>';
+        }
+        
+        function fecharModalMovimentacao() {
+            document.getElementById('modal-movimentacao').style.display = 'none';
+        }
+        
+        // Carregar lotes quando selecionar medicamento
+        document.getElementById('med-select').addEventListener('change', function(){
+            let id = this.value;
+            if (!id) {
+                document.getElementById('lote-select').innerHTML = '<option value="">Selecione um medicamento primeiro</option>';
+                return;
+            }
+            
+            // Mostrar loading
+            document.getElementById('lote-select').innerHTML = '<option value="">Carregando lotes...</option>';
+            
+            fetch('/api/medicamento_lotes/' + id)
+                .then(response => response.json())
+                .then(data => {
+                    let select = document.getElementById('lote-select');
+                    if (data.length === 0) {
+                        select.innerHTML = '<option value="">Nenhum lote disponível para este medicamento</option>';
+                        return;
+                    }
+                    
+                    select.innerHTML = '<option value="">Selecione um lote...</option>';
+                    for (let i = 0; i < data.length; i++) {
+                        let lote = data[i];
+                        let status = new Date(lote.validade) < new Date() ? '⚠️ VENCIDO' : 'Válido';
+                        select.innerHTML += `<option value="${lote.id}">${lote.lote} (Estoque: ${lote.quantidade} - Validade: ${lote.validade} - ${status})</option>`;
+                    }
+                })
+                .catch(error => {
+                    console.error('Erro:', error);
+                    document.getElementById('lote-select').innerHTML = '<option value="">Erro ao carregar lotes. Tente novamente.</option>';
+                });
+        });
+        
+        // Validar quantidade ao digitar
+        document.getElementById('quantidade').addEventListener('change', function() {
+            if (this.value < 1) this.value = 1;
+        });
+        
+        function registrarMovimentacao() {
+            let form = document.getElementById('form-movimentacao');
+            let formData = new FormData(form);
+            let tipo = formData.get('tipo');
+            let quantidade = parseInt(formData.get('quantidade'));
+            let loteId = formData.get('lote_id');
+            
+            // Validações adicionais
+            if (!loteId) {
+                alert('Por favor, selecione um lote válido');
+                return;
+            }
+            
+            if (quantidade < 1) {
+                alert('A quantidade deve ser maior que zero');
+                return;
+            }
+            
+            // Mostrar loading no botão
+            const submitBtn = document.querySelector('#form-movimentacao button[type="submit"]');
+            const originalText = submitBtn.innerHTML;
+            submitBtn.innerHTML = '<i class="fas fa-spinner fa-pulse"></i> Registrando...';
+            submitBtn.disabled = true;
+            
+            fetch('/movimentacoes', {
+                method: 'POST',
+                body: formData
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.sucesso) {
+                    alert('✅ Movimentação registrada com sucesso!');
+                    location.reload();
+                } else {
+                    alert('❌ Erro: ' + data.erro);
+                    submitBtn.innerHTML = originalText;
+                    submitBtn.disabled = false;
+                }
+            })
+            .catch(error => {
+                alert('❌ Erro ao registrar movimentação: ' + error);
+                submitBtn.innerHTML = originalText;
+                submitBtn.disabled = false;
+            });
+        }
+        
+        // Fechar modal ao clicar fora
+        window.onclick = function(event) {
+            let modal = document.getElementById('modal-movimentacao');
+            if (event.target === modal) {
+                modal.style.display = 'none';
+            }
+        }
+        
+        // Animação de entrada das linhas
+        document.addEventListener('DOMContentLoaded', function() {
+            const rows = document.querySelectorAll('#tabela-movimentacoes tr');
+            rows.forEach((row, index) => {
+                row.style.animationDelay = `${index * 0.05}s`;
+            });
+        });
+    </script>
+</body>
+</html>

@@ -1,0 +1,801 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Histórico de Medicamentos - Farmácia</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #f5f7fb 0%, #eef2f6 100%);
+        }
+
+        .dashboard {
+            display: flex;
+            min-height: 100vh;
+        }
+
+        /* Sidebar Modernizada */
+        .sidebar {
+            width: 280px;
+            background: linear-gradient(180deg, #1e293b 0%, #0f172a 100%);
+            color: white;
+            position: fixed;
+            height: 100vh;
+            overflow-y: auto;
+            transition: all 0.3s;
+            box-shadow: 2px 0 15px rgba(0,0,0,0.1);
+            z-index: 100;
+        }
+
+        .sidebar::-webkit-scrollbar {
+            width: 5px;
+        }
+
+        .sidebar::-webkit-scrollbar-track {
+            background: rgba(255,255,255,0.1);
+        }
+
+        .sidebar::-webkit-scrollbar-thumb {
+            background: rgba(255,255,255,0.3);
+            border-radius: 5px;
+        }
+
+        .sidebar-header {
+            padding: 30px 25px;
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+            text-align: center;
+            background: rgba(0,0,0,0.2);
+        }
+
+        .sidebar-header h2 {
+            color: white;
+            font-size: 26px;
+            margin-bottom: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+        }
+
+        .sidebar-header p {
+            color: rgba(255,255,255,0.7);
+            font-size: 13px;
+        }
+
+        .sidebar-menu {
+            padding: 20px 0;
+        }
+
+        .menu-item {
+            display: flex;
+            align-items: center;
+            padding: 12px 25px;
+            color: rgba(255,255,255,0.8);
+            text-decoration: none;
+            transition: all 0.3s;
+            position: relative;
+            margin: 5px 15px;
+            border-radius: 12px;
+        }
+
+        .menu-item i {
+            width: 24px;
+            margin-right: 12px;
+            font-size: 18px;
+        }
+
+        .menu-item:hover {
+            background: rgba(255,255,255,0.1);
+            color: white;
+            transform: translateX(5px);
+        }
+
+        .menu-item.active {
+            background: linear-gradient(135deg, #2c7da0, #1a5a7a);
+            color: white;
+            box-shadow: 0 4px 10px rgba(44, 125, 160, 0.3);
+        }
+
+        /* Main Content */
+        .main-content {
+            flex: 1;
+            margin-left: 280px;
+            padding: 25px 30px;
+        }
+
+        /* Top Bar */
+        .top-bar {
+            background: white;
+            padding: 18px 25px;
+            border-radius: 20px;
+            margin-bottom: 30px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+            transition: all 0.3s;
+        }
+
+        .top-bar:hover {
+            box-shadow: 0 5px 20px rgba(0,0,0,0.1);
+        }
+
+        .page-title h1 {
+            color: #1e293b;
+            font-size: 28px;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .page-title h1 i {
+            color: #2c7da0;
+            font-size: 28px;
+        }
+
+        .user-info {
+            display: flex;
+            align-items: center;
+            gap: 20px;
+        }
+
+        .user-name {
+            font-weight: 600;
+            color: #1e293b;
+            background: #f8fafc;
+            padding: 8px 15px;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .btn-logout {
+            padding: 8px 20px;
+            background: linear-gradient(135deg, #e76f51, #c95a3e);
+            color: white;
+            text-decoration: none;
+            border-radius: 10px;
+            font-size: 14px;
+            transition: all 0.3s;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .btn-logout:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(231, 111, 81, 0.3);
+        }
+
+        /* Filtros */
+        .filtros {
+            background: white;
+            padding: 25px;
+            border-radius: 20px;
+            margin-bottom: 25px;
+            display: flex;
+            gap: 15px;
+            flex-wrap: wrap;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+            transition: all 0.3s;
+        }
+
+        .filtros:hover {
+            box-shadow: 0 5px 20px rgba(0,0,0,0.1);
+        }
+
+        .filtros .filter-group {
+            flex: 1;
+            min-width: 180px;
+            position: relative;
+        }
+
+        .filtros .filter-group i {
+            position: absolute;
+            left: 12px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: #94a3b8;
+            z-index: 1;
+        }
+
+        .filtros input, .filtros select {
+            width: 100%;
+            padding: 12px 12px 12px 40px;
+            border: 1px solid #e2e8f0;
+            border-radius: 12px;
+            font-size: 14px;
+            transition: all 0.3s;
+            background: #f8fafc;
+        }
+
+        .filtros input:focus, .filtros select:focus {
+            outline: none;
+            border-color: #2c7da0;
+            background: white;
+            box-shadow: 0 0 0 3px rgba(44, 125, 160, 0.1);
+        }
+
+        .btn-excel {
+            background: linear-gradient(135deg, #28a745, #20c997);
+            color: white;
+            border: none;
+            padding: 12px 25px;
+            border-radius: 12px;
+            cursor: pointer;
+            transition: all 0.3s;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-weight: 600;
+        }
+
+        .btn-excel:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(40, 167, 69, 0.3);
+        }
+
+        /* Tabela */
+        .tabela {
+            background: white;
+            border-radius: 20px;
+            padding: 25px;
+            overflow-x: auto;
+            box-shadow: 0 5px 20px rgba(0,0,0,0.05);
+            transition: all 0.3s;
+        }
+
+        .tabela:hover {
+            box-shadow: 0 8px 30px rgba(0,0,0,0.1);
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        th {
+            background: linear-gradient(135deg, #1e293b, #0f172a);
+            color: white;
+            padding: 15px;
+            text-align: left;
+            font-weight: 600;
+            font-size: 14px;
+        }
+
+        th i {
+            margin-right: 5px;
+        }
+
+        td {
+            padding: 12px 15px;
+            border-bottom: 1px solid #e2e8f0;
+            color: #475569;
+            font-size: 13px;
+        }
+
+        tr {
+            transition: all 0.3s;
+            animation: fadeIn 0.3s ease;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateX(-10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateX(0);
+            }
+        }
+
+        tr:hover {
+            background: #f8fafc;
+            transform: scale(1.01);
+        }
+
+        /* Badges */
+        .badge {
+            padding: 5px 12px;
+            border-radius: 20px;
+            font-size: 11px;
+            font-weight: 600;
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .badge-medicamento {
+            background: linear-gradient(135deg, #e3f2fd, #bbdef5);
+            color: #1565c0;
+        }
+
+        .badge-lote {
+            background: linear-gradient(135deg, #fff3e0, #ffe0b2);
+            color: #e65100;
+        }
+
+        .badge-movimentacao {
+            background: linear-gradient(135deg, #e8f5e9, #c8e6c9);
+            color: #2e7d32;
+        }
+
+        .badge-INSERT {
+            background: linear-gradient(135deg, #d4edda, #c3e6cb);
+            color: #155724;
+        }
+
+        .badge-UPDATE {
+            background: linear-gradient(135deg, #fff3cd, #ffeaa7);
+            color: #856404;
+        }
+
+        .badge-MOVIMENTACAO {
+            background: linear-gradient(135deg, #cce5ff, #b8daff);
+            color: #004085;
+        }
+
+        .badge-DELETE {
+            background: linear-gradient(135deg, #f8d7da, #f5c6cb);
+            color: #721c24;
+        }
+
+        /* Botão Detalhes */
+        .detalhes-btn {
+            background: linear-gradient(135deg, #2c7da0, #1a5a7a);
+            border: none;
+            color: white;
+            padding: 6px 14px;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s;
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            font-size: 12px;
+        }
+
+        .detalhes-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 3px 10px rgba(44, 125, 160, 0.3);
+        }
+
+        /* Total */
+        .total {
+            margin-top: 20px;
+            padding-top: 15px;
+            border-top: 1px solid #e2e8f0;
+            text-align: right;
+            font-size: 14px;
+            color: #475569;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .total strong {
+            color: #2c7da0;
+            font-size: 16px;
+        }
+
+        /* Modal */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.6);
+            z-index: 1000;
+            justify-content: center;
+            align-items: center;
+            backdrop-filter: blur(5px);
+            animation: fadeInModal 0.3s ease;
+        }
+
+        @keyframes fadeInModal {
+            from {
+                opacity: 0;
+            }
+            to {
+                opacity: 1;
+            }
+        }
+
+        .modal-content {
+            background: white;
+            width: 90%;
+            max-width: 650px;
+            border-radius: 20px;
+            padding: 30px;
+            animation: slideUpModal 0.3s ease;
+            max-height: 80vh;
+            overflow-y: auto;
+        }
+
+        @keyframes slideUpModal {
+            from {
+                transform: translateY(50px);
+                opacity: 0;
+            }
+            to {
+                transform: translateY(0);
+                opacity: 1;
+            }
+        }
+
+        .modal-content h2 {
+            color: #1e293b;
+            margin-bottom: 15px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .modal-content h2 i {
+            color: #2c7da0;
+        }
+
+        .modal-content h3 {
+            color: #1e293b;
+            margin: 20px 0 10px 0;
+            font-size: 14px;
+        }
+
+        .modal-content hr {
+            margin: 15px 0;
+            border: none;
+            border-top: 1px solid #e2e8f0;
+        }
+
+        .modal-content pre {
+            background: linear-gradient(135deg, #f8fafc, #f1f5f9);
+            padding: 15px;
+            border-radius: 12px;
+            overflow: auto;
+            font-size: 12px;
+            font-family: 'Courier New', monospace;
+            border: 1px solid #e2e8f0;
+            white-space: pre-wrap;
+            word-wrap: break-word;
+        }
+
+        .modal-close {
+            background: linear-gradient(135deg, #e76f51, #c95a3e);
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.3s;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .modal-close:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 3px 10px rgba(231, 111, 81, 0.3);
+        }
+
+        /* Responsivo */
+        @media (max-width: 768px) {
+            .sidebar {
+                width: 70px;
+            }
+            .sidebar-header h2, 
+            .sidebar-header p, 
+            .menu-item span {
+                display: none;
+            }
+            .menu-item {
+                justify-content: center;
+                padding: 12px;
+                margin: 5px 10px;
+            }
+            .menu-item i {
+                margin-right: 0;
+            }
+            .main-content {
+                margin-left: 70px;
+                padding: 15px;
+            }
+            .top-bar {
+                flex-direction: column;
+                gap: 15px;
+            }
+            .filtros {
+                flex-direction: column;
+            }
+            .filtros .filter-group {
+                min-width: auto;
+            }
+            th, td {
+                padding: 8px 10px;
+                font-size: 11px;
+            }
+        }
+
+        /* Scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: #f1f1f1;
+            border-radius: 4px;
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: #c1c1c1;
+            border-radius: 4px;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: #a8a8a8;
+        }
+    </style>
+</head>
+<body>
+    <div class="dashboard">
+        <!-- Sidebar -->
+        <div class="sidebar">
+            <div class="sidebar-header">
+                <h2><i class="fas fa-prescription-bottle"></i> Farmácia</h2>
+                <p>Bem-vindo, {{ nome }}</p>
+            </div>
+            <div class="sidebar-menu">
+                <a href="{{ url_for('dashboard') }}" class="menu-item"><i class="fas fa-home"></i> <span>Dashboard</span></a>
+                <a href="{{ url_for('medicamentos') }}" class="menu-item"><i class="fas fa-pills"></i> <span>Medicamentos</span></a>
+                <a href="{{ url_for('cadastrar') }}" class="menu-item"><i class="fas fa-plus-circle"></i> <span>Cadastrar</span></a>
+                <a href="{{ url_for('movimentacoes') }}" class="menu-item"><i class="fas fa-exchange-alt"></i> <span>Movimentações</span></a>
+                <a href="{{ url_for('relatorios_ia') }}" class="menu-item"><i class="fas fa-chart-bar"></i> <span>Relatórios IA</span></a>
+                <a href="{{ url_for('medicamentos_historico') }}" class="menu-item active"><i class="fas fa-history"></i> <span>Histórico</span></a>
+                <a href="{{ url_for('tabela_historico') }}" class="menu-item"><i class="fas fa-table"></i> <span>Tabela Completa</span></a>
+            </div>
+        </div>
+        
+        <div class="main-content">
+            <div class="top-bar">
+                <div class="page-title">
+                    <h1><i class="fas fa-history"></i> Histórico de Medicamentos</h1>
+                </div>
+                <div class="user-info">
+                    <span class="user-name"><i class="fas fa-user-circle"></i> {{ nome }}</span>
+                    <a href="{{ url_for('logout') }}" class="btn-logout"><i class="fas fa-sign-out-alt"></i> Sair</a>
+                </div>
+            </div>
+            
+            <!-- Filtros Melhorados -->
+            <div class="filtros">
+                <div class="filter-group">
+                    <i class="fas fa-search"></i>
+                    <input type="text" id="busca" placeholder="Buscar medicamento, lote..." onkeyup="filtrarTabela()">
+                </div>
+                <div class="filter-group">
+                    <i class="fas fa-database"></i>
+                    <select id="filtroTabela" onchange="filtrarTabela()">
+                        <option value="">📋 Todas as tabelas</option>
+                        <option value="medicamentos">💊 Medicamentos</option>
+                        <option value="lotes">📦 Lotes</option>
+                        <option value="movimentacoes">🔄 Movimentações</option>
+                    </select>
+                </div>
+                <div class="filter-group">
+                    <i class="fas fa-tag"></i>
+                    <select id="filtroAcao" onchange="filtrarTabela()">
+                        <option value="">🎯 Todas as ações</option>
+                        <option value="INSERT">➕ Cadastro</option>
+                        <option value="UPDATE">✏️ Atualização</option>
+                        <option value="MOVIMENTACAO">🔄 Movimentação</option>
+                        <option value="DELETE">🗑️ Exclusão</option>
+                    </select>
+                </div>
+                <button class="btn-excel" onclick="exportarExcel()">
+                    <i class="fas fa-file-excel"></i> Exportar CSV
+                </button>
+            </div>
+            
+            <!-- Tabela de Histórico -->
+            <div class="tabela">
+                <table id="tabelaHistorico">
+                    <thead>
+                        <tr>
+                            <th><i class="fas fa-calendar"></i> Data/Hora</th>
+                            <th><i class="fas fa-database"></i> Tabela</th>
+                            <th><i class="fas fa-hashtag"></i> ID</th>
+                            <th><i class="fas fa-tasks"></i> Ação</th>
+                            <th><i class="fas fa-pills"></i> Medicamento</th>
+                            <th><i class="fas fa-box"></i> Lote</th>
+                            <th><i class="fas fa-user"></i> Usuário</th>
+                            <th><i class="fas fa-info-circle"></i> Detalhes</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tbody-historico">
+                        {% for hist in historico %}
+                        <tr data-tabela="{{ hist[1] }}" data-acao="{{ hist[3] }}" data-busca="{{ hist[8] or '' }} {{ hist[9] or '' }}">
+                            <td><i class="far fa-clock"></i> {{ hist[7] }}</td>
+                            <td>
+                                {% if hist[1] == 'medicamentos' %}
+                                <span class="badge badge-medicamento"><i class="fas fa-pills"></i> Medicamento</span>
+                                {% elif hist[1] == 'lotes' %}
+                                <span class="badge badge-lote"><i class="fas fa-box"></i> Lote</span>
+                                {% else %}
+                                <span class="badge badge-movimentacao"><i class="fas fa-exchange-alt"></i> Movimentação</span>
+                                {% endif %}
+                            </td>
+                            <td><strong style="color: #2c7da0;">#{{ hist[2] }}</strong></td>
+                            <td>
+                                <span class="badge badge-{{ hist[3] }}">
+                                    {% if hist[3] == 'INSERT' %}<i class="fas fa-plus-circle"></i> Cadastro
+                                    {% elif hist[3] == 'UPDATE' %}<i class="fas fa-edit"></i> Atualização
+                                    {% elif hist[3] == 'DELETE' %}<i class="fas fa-trash-alt"></i> Exclusão
+                                    {% else %}<i class="fas fa-exchange-alt"></i> Movimentação{% endif %}
+                                </span>
+                            </td>
+                            <td>{{ hist[8] or '---' }}</td>
+                            <td>{{ hist[9] or '---' }}</td>
+                            <td><i class="fas fa-user-circle"></i> {{ hist[10] or 'Sistema' }}</td>
+                            <td>
+                                <button class="detalhes-btn" onclick="verDetalhes(this)" 
+                                        data-ant="{{ hist[4] or '' }}" 
+                                        data-nov="{{ hist[5] or '' }}">
+                                    <i class="fas fa-eye"></i> Ver
+                                </button>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+                <div class="total">
+                    <i class="fas fa-chart-line"></i>
+                    <span>Total de registros: <strong id="total">{{ historico|length }}</strong></span>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Modal de Detalhes -->
+    <div id="modal" class="modal">
+        <div class="modal-content">
+            <h2><i class="fas fa-info-circle"></i> Detalhes da Alteração</h2>
+            <hr>
+            <h3><i class="fas fa-history"></i> 📋 Dados Anteriores:</h3>
+            <pre id="dadosAnt"></pre>
+            <h3><i class="fas fa-save"></i> 🆕 Dados Novos:</h3>
+            <pre id="dadosNov"></pre>
+            <div style="text-align:right; margin-top:25px;">
+                <button class="modal-close" onclick="fecharModal()">
+                    <i class="fas fa-times"></i> Fechar
+                </button>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        function filtrarTabela() {
+            const busca = document.getElementById('busca').value.toLowerCase();
+            const tabela = document.getElementById('filtroTabela').value;
+            const acao = document.getElementById('filtroAcao').value;
+            const linhas = document.querySelectorAll('#tabelaHistorico tbody tr');
+            let visiveis = 0;
+            
+            linhas.forEach(linha => {
+                let mostrar = true;
+                const buscaTexto = linha.getAttribute('data-busca') || '';
+                const tabelaValor = linha.getAttribute('data-tabela');
+                const acaoValor = linha.getAttribute('data-acao');
+                
+                if (busca && !buscaTexto.toLowerCase().includes(busca)) mostrar = false;
+                if (tabela && tabelaValor !== tabela) mostrar = false;
+                if (acao && acaoValor !== acao) mostrar = false;
+                
+                if (mostrar) {
+                    linha.style.display = '';
+                    visiveis++;
+                } else {
+                    linha.style.display = 'none';
+                }
+            });
+            
+            const totalElement = document.getElementById('total');
+            const totalOriginal = {{ historico|length }};
+            totalElement.innerHTML = visiveis;
+            totalElement.parentElement.innerHTML = `<i class="fas fa-chart-line"></i> Mostrando <strong>${visiveis}</strong> de <strong>${totalOriginal}</strong> registros`;
+        }
+        
+        function verDetalhes(botao) {
+            const dadosAnt = botao.getAttribute('data-ant');
+            const dadosNov = botao.getAttribute('data-nov');
+            
+            const formatJson = (data) => {
+                if (!data || data === '---') return '--- Nenhum dado disponível ---';
+                try {
+                    const parsed = JSON.parse(data);
+                    return JSON.stringify(parsed, null, 2);
+                } catch {
+                    return data;
+                }
+            };
+            
+            document.getElementById('dadosAnt').innerHTML = formatJson(dadosAnt);
+            document.getElementById('dadosNov').innerHTML = formatJson(dadosNov);
+            document.getElementById('modal').style.display = 'flex';
+        }
+        
+        function fecharModal() {
+            document.getElementById('modal').style.display = 'none';
+        }
+        
+        function exportarExcel() {
+            let conteudo = "Data/Hora;Tabela;ID;Ação;Medicamento;Lote;Usuário\n";
+            const linhas = document.querySelectorAll('#tabelaHistorico tbody tr');
+            let count = 0;
+            
+            linhas.forEach(linha => {
+                if (linha.style.display !== 'none') {
+                    const cells = linha.querySelectorAll('td');
+                    const data = cells[0]?.innerText || '';
+                    const tabela = cells[1]?.innerText || '';
+                    const id = cells[2]?.innerText || '';
+                    const acao = cells[3]?.innerText || '';
+                    const medicamento = cells[4]?.innerText || '';
+                    const lote = cells[5]?.innerText || '';
+                    const usuario = cells[6]?.innerText || '';
+                    
+                    conteudo += `${data};${tabela};${id};${acao};${medicamento};${lote};${usuario}\n`;
+                    count++;
+                }
+            });
+            
+            const blob = new Blob(["\uFEFF" + conteudo], {type: 'text/csv;charset=utf-8;'});
+            const link = document.createElement('a');
+            const url = URL.createObjectURL(blob);
+            link.href = url;
+            link.download = `historico_medicamentos_${new Date().toISOString().slice(0,19)}.csv`;
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            URL.revokeObjectURL(url);
+            
+            // Feedback visual
+            const btn = document.querySelector('.btn-excel');
+            const originalText = btn.innerHTML;
+            btn.innerHTML = '<i class="fas fa-check"></i> Exportado!';
+            setTimeout(() => {
+                btn.innerHTML = originalText;
+            }, 2000);
+        }
+        
+        // Fechar modal ao clicar fora
+        window.onclick = function(event) {
+            const modal = document.getElementById('modal');
+            if (event.target === modal) {
+                modal.style.display = 'none';
+            }
+        }
+        
+        // Animação de entrada
+        document.addEventListener('DOMContentLoaded', () => {
+            const rows = document.querySelectorAll('#tabelaHistorico tbody tr');
+            rows.forEach((row, index) => {
+                row.style.animationDelay = `${index * 0.02}s`;
+            });
+        });
+    </script>
+</body>
+</html>
